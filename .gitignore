@@ -1,0 +1,11 @@
+# Binaries
+llmchat/llmchat
+secretscan/secretscan
+miniproxy/miniproxy
+*.exe
+
+# Go workspace sum (optional to commit; kept out for simplicity)
+go.work.sum
+
+# OS
+.DS_Store
