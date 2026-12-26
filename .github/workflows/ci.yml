@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: build & test (${{ matrix.module }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        module: [llmchat, secretscan, miniproxy]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+          cache: false # no third-party deps, nothing to cache
+
+      - name: go vet
+        working-directory: ${{ matrix.module }}
+        run: go vet ./...
+
+      - name: build
+        working-directory: ${{ matrix.module }}
+        run: go build ./...
+
+      - name: test
+        working-directory: ${{ matrix.module }}
+        run: go test -race ./...
+
+  secret-scan:
+    name: secret scan (gate)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+          cache: false
+
+      - name: build secretscan
+        working-directory: secretscan
+        run: go build -o /tmp/secretscan .
+
+      # Fails the job (non-zero exit) if any secret is detected in the repo.
+      - name: scan repository
+        run: /tmp/secretscan .

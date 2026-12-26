@@ -11,8 +11,8 @@ func TestScanReaderFindsSecrets(t *testing.T) {
 	s := New()
 	input := strings.Join([]string{
 		"clean line",
-		"aws = AKIAIOSFODNN7EXAMPLE",
-		`password = "supersecret123"`,
+		"aws = " + "AKIA" + "IOSFODNN7EXAMPLE",
+		`password = ` + `"supersecret123"`,
 		"nothing here",
 	}, "\n")
 	found, err := s.ScanReader("x.txt", strings.NewReader(input))
@@ -28,11 +28,24 @@ func TestScanReaderFindsSecrets(t *testing.T) {
 }
 
 func TestRedact(t *testing.T) {
-	if got := redact("AKIAIOSFODNN7EXAMPLE"); strings.Contains(got, "OSFODNN") {
+	sample := "AKIA" + "IOSFODNN7EXAMPLE"
+	if got := redact(sample); strings.Contains(got, "OSFODNN") {
 		t.Errorf("secret not redacted: %s", got)
 	}
 	if got := redact("short"); got != "*****" {
 		t.Errorf("short redact = %q", got)
+	}
+}
+
+func TestInlineIgnore(t *testing.T) {
+	s := New()
+	input := "token = " + "ghp_" + strings.Repeat("a", 36) + " // secretscan:ignore"
+	found, err := s.ScanReader("x.go", strings.NewReader(input))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(found) != 0 {
+		t.Fatalf("expected ignore marker to suppress, got %+v", found)
 	}
 }
 

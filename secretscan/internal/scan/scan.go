@@ -99,6 +99,11 @@ func (s *Scanner) ScanReader(path string, r io.Reader) ([]Finding, error) {
 	for sc.Scan() {
 		line++
 		text := sc.Text()
+		// Allow suppressing a line with an inline "secretscan:ignore" marker,
+		// the way gitleaks/trivy support allow-lists for known-safe examples.
+		if strings.Contains(text, "secretscan:ignore") {
+			continue
+		}
 		for _, rule := range s.Rules {
 			if m := rule.Re.FindString(text); m != "" {
 				out = append(out, Finding{
